@@ -1,0 +1,47 @@
+services:
+  ts-jellyfin:
+    image: tailscale/tailscale:latest
+    hostname: ts-jellyfin
+    container_name: ts-jellyfin
+    ports:
+      - 8096:8096
+    environment:
+      - TZ=<timezone>
+      - PUID=<user id>
+      - PGID=<group id>
+      - TS_ACCEPT_DNS=true
+      - TS_AUTHKEY=<key created on tailscale admin, set is as reusable so that you can reuse it for your other services>
+      - TS_SERVE_CONFIG=/config/ts-config.json
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=false
+      - TS_ROUTES=<local ip address of your server>/24
+    volumes:
+      - /localserver/path/ts-jellyfin/state:/var/lib/tailscale
+      - /localserver/path/ts-jellyfin/config:/config
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - net_admin
+    restart: unless-stopped
+  jellyfin:
+    image: docker.io/jellyfin/jellyfin:latest
+    container_name: jellyfin
+    environment:
+      - TZ=<timezone>
+      - PUID=<user id>
+      - PGID=<group id>
+      - JELLYFIN_PublishedServerUrl=<local ip address of your server>
+    network_mode: service:ts-jellyfin
+    depends_on:
+      - ts-jellyfin
+    volumes:
+      - /localserver/path/jellyfin/config:/config
+      - /localserver/path/jellyfin/cache:/cache
+      - /localserver/path/jellyfin/media:/media
+    devices:
+      - /dev/dri:/dev/dri
+    restart: unless-stopped
+networks:
+  default:
+    name: <if you create docker network>
+    external: true
